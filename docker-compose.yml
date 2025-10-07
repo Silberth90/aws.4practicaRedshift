@@ -1,0 +1,38 @@
+services:
+  # Simulación de Redshift con Postgres
+  redshift_sim:
+    image: postgres:15
+    container_name: redshift_sim
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: mydb
+    ports:
+      - "5439:5432"   
+    volumes:
+      - redshift_data:/var/lib/postgresql/data
+
+  # Contenedor Spark + Jupyter (Glue local)
+  glue_spark:
+    build: .
+    container_name: glue_redshift
+    restart: always
+    ports:
+      - "8888:8888"   # JupyterLab
+      - "4040:4040"   # Spark UI
+    volumes:
+      - ./jobs:/app/jobs
+      - ./data:/app/data
+      - ./jars:/app/jars
+      - ./notebook:/app/notebook
+    environment:
+      - SPARK_HOME=/opt/spark
+      - JAVA_HOME=/usr/local/openjdk-11
+      - SPARK_CLASSPATH=/app/jars/*
+    command: >
+      jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
+      --NotebookApp.token='' --NotebookApp.password=''
+
+volumes:
+  redshift_data:
